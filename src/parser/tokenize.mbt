@@ -1,4 +1,7 @@
 ///|
+suberror TokenizeError String
+
+///|
 pub(all) enum CompareOperator {
   Equal
   NotEqual
@@ -11,7 +14,6 @@ pub(all) enum CompareOperator {
 ///|
 pub(all) enum Token {
   EOF
-  BoolLiteral(Bool)
   Unit
   Bool
   Int
@@ -20,11 +22,17 @@ pub(all) enum Token {
   Not
   If
   Else
+  Match
+  While
   Fn
+  Return
   Let
+  Mut
   Struct
   Enum
-  Number(Int)
+  BoolLiteral(Bool)
+  IntLiteral(Int)
+  DoubleLiteral(Double)
   UpperIdentifier(String)
   LowerIdentifier(String)
   Wildcard
@@ -36,6 +44,7 @@ pub(all) enum Token {
   Sub
   Mul
   Div
+  Rem
   Assign
   LParen
   RParen
@@ -44,13 +53,15 @@ pub(all) enum Token {
   LCurlyBracket
   RCurlyBracket
   Arrow
+  MatchArrow
+  DoubleColon
   Colon
   Semicolon
   Comma
 } derive(Show)
 
 ///|
-pub fn tokenize(input : String) -> Array[Token] {
+pub fn tokenize(input : String) -> Array[Token] raise TokenizeError {
   let tokens = []
   loop input[:] {
     [' ' | '\n' | '\r' | '\t', .. rest] => continue rest
@@ -64,17 +75,25 @@ pub fn tokenize(input : String) -> Array[Token] {
     }
     ['0'..='9', ..] as pattern => {
       let number_str = StringBuilder::new()
+      let mut float_point = false
       let rest = loop pattern {
         ['0'..='9' as c, .. r] => {
           number_str.write_char(c)
           continue r
         }
-        r => {
-          let number = try! @strconv.parse_int(number_str.to_string())
-          tokens.push(Number(number))
-          r
+        ['.', .. r] if !float_point => {
+          number_str.write_char('.')
+          float_point = true
+          continue r
         }
+        r => break r
       }
+      let number = if float_point {
+        DoubleLiteral(try! @strconv.parse_double(number_str.to_string()))
+      } else {
+        IntLiteral(try! @strconv.parse_int(number_str.to_string()))
+      }
+      tokens.push(number)
       continue rest
     }
     ['A'..='Z', ..] as pattern => {
@@ -84,19 +103,17 @@ pub fn tokenize(input : String) -> Array[Token] {
           ident_str.write_char(c)
           continue r
         }
-        r => {
-          let ident : Token = match ident_str.to_string() {
-            "Unit" => Unit
-            "Bool" => Bool
-            "Int" => Int
-            "Double" => Double
-            "Array" => Array
-            s => UpperIdentifier(s)
-          }
-          tokens.push(ident)
-          r
-        }
+        r => break r
       }
+      let ident : Token = match ident_str.to_string() {
+        "Unit" => Unit
+        "Bool" => Bool
+        "Int" => Int
+        "Double" => Double
+        "Array" => Array
+        s => UpperIdentifier(s)
+      }
+      tokens.push(ident)
       continue rest
     }
     ['a'..='z', ..] | ['_', ..] as pattern => {
@@ -106,28 +123,33 @@ pub fn tokenize(input : String) -> Array[Token] {
           ident_str.write_char(c)
           continue r
         }
-        r => {
-          let ident = match ident_str.to_string() {
-            "_" => Wildcard
-            "true" => BoolLiteral(true)
-            "false" => BoolLiteral(false)
-            "not" => Not
-            "if" => If
-            "else" => Else
-            "fn" => Fn
-            "let" => Let
-            "struct" => Struct
-            "enum" => Enum
-            s => LowerIdentifier(s)
-          }
-          tokens.push(ident)
-          r
-        }
+        r => break r
       }
+      let ident : Token = match ident_str.to_string() {
+        "_" => Wildcard
+        "true" => BoolLiteral(true)
+        "false" => BoolLiteral(false)
+        "if" => If
+        "else" => Else
+        "match" => Match
+        "while" => While
+        "fn" => Fn
+        "return" => Return
+        "let" => Let
+        "mut" => Mut
+        "struct" => Struct
+        "enum" => Enum
+        s => LowerIdentifier(s)
+      }
+      tokens.push(ident)
       continue rest
     }
     [.. "->", .. rest] => {
       tokens.push(Arrow)
+      continue rest
+    }
+    [.. "=>", .. rest] => {
+      tokens.push(MatchArrow)
       continue rest
     }
     [.. "==", .. rest] => {
@@ -182,6 +204,14 @@ pub fn tokenize(input : String) -> Array[Token] {
       tokens.push(Div)
       continue rest
     }
+    ['%', .. rest] => {
+      tokens.push(Rem)
+      continue rest
+    }
+    ['!', .. rest] => {
+      tokens.push(Not)
+      continue rest
+    }
     ['=', .. rest] => {
       tokens.push(Assign)
       continue rest
@@ -210,6 +240,10 @@ pub fn tokenize(input : String) -> Array[Token] {
       tokens.push(RCurlyBracket)
       continue rest
     }
+    [.. "::", .. rest] => {
+      tokens.push(DoubleColon)
+      continue rest
+    }
     [':', .. rest] => {
       tokens.push(Colon)
       continue rest
@@ -223,7 +257,7 @@ pub fn tokenize(input : String) -> Array[Token] {
       continue rest
     }
     [] => tokens.push(EOF)
-    [c, ..] => abort("Unexpected character: " + c.to_string())
+    [c, ..] => raise TokenizeError("Unexpected character: \{c}")
   }
   tokens
 }
@@ -238,7 +272,7 @@ test "tokenize" {
   inspect(
     tokenize(input),
     content=(
-      #|[Let, LowerIdentifier("x"), Assign, Number(42), If, LowerIdentifier("x"), CompareOperator(Greater), Number(0), LCurlyBracket, LowerIdentifier("x"), Assign, LowerIdentifier("x"), Sub, Number(1), RCurlyBracket, Else, LCurlyBracket, LowerIdentifier("x"), Assign, Number(0), RCurlyBracket, EOF]
+      #|[Let, LowerIdentifier("x"), Assign, IntLiteral(42), If, LowerIdentifier("x"), CompareOperator(Greater), IntLiteral(0), LCurlyBracket, LowerIdentifier("x"), Assign, LowerIdentifier("x"), Sub, IntLiteral(1), RCurlyBracket, Else, LCurlyBracket, LowerIdentifier("x"), Assign, IntLiteral(0), RCurlyBracket, EOF]
     ),
   )
 }
