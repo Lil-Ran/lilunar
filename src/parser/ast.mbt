@@ -1,5 +1,5 @@
 ///|
-suberror ParseError String
+pub(all) suberror ParseError String derive(Show)
 
 ///|
 pub(all) enum Type {
@@ -228,15 +228,15 @@ fn parse_enum_decl(
     [RCurlyBracket, .. r] => ({ id, user_defined_type, variants }, r)
     [UpperIdentifier(variant_name), .. r] => {
       let variant_types = []
-      if r is [LParen, .. r] {
+      let r = if r is [LParen, .. r] {
         loop r {
-          [RParen, ..] => break
+          [RParen, .. r] => r
           r => {
             let (variant_type, r) = parse_type(r)
             variant_types.push(variant_type)
             match r {
               [Comma, .. r] => continue r
-              [RParen, ..] => break
+              [RParen, ..] => continue r
               _ =>
                 raise ParseError(
                   "Expected ',' or ')' in enum variant type list",
@@ -244,6 +244,8 @@ fn parse_enum_decl(
             }
           }
         }
+      } else {
+        r
       }
       variants.push((variant_name, variant_types))
       match r {
@@ -288,7 +290,7 @@ fn parse_let_stmt_type_expr(
 ///|
 /// Returns `(Stmt, is_end_expr, rest_tokens)`.
 /// Semicolon is consumed for statements.
-/// End expr is wrapped in `Stmt::Return`.
+/// End expr is wrapped in `Stmt::Expr`.
 fn parse_stmt_or_expr_end(
   tokens : ArrayView[Token],
 ) -> (Stmt, Bool, ArrayView[Token]) raise ParseError {
@@ -387,7 +389,7 @@ fn parse_stmt_or_expr_end(
           let (stmt, is_end_expr, rest) = parse_stmt_or_expr_end(r)
           if is_end_expr {
             raise ParseError(
-              "Unexpected return expression in while statement body",
+              "Unexpected end expression in while statement body",
             )
           }
           stmts.push(stmt)
@@ -417,7 +419,7 @@ fn parse_stmt_or_expr_end(
           (Assign(expr, rhs_expr), false, r)
         }
         [Semicolon, .. r] => (Expr(expr), false, r)
-        [RCurlyBracket, ..] => (Return(expr), true, rest)
+        [RCurlyBracket, ..] => (Expr(expr), true, rest)
         _ => raise ParseError("Expected ';' or '}' after expression statement")
       }
     }
@@ -442,7 +444,7 @@ fn parse_block_expr(
         }
         break r
       } else if r is [RCurlyBracket, .. r] {
-        stmts.push(Return(Literal(Unit)))
+        stmts.push(Expr(Literal(Unit)))
         break r
       }
       continue r
@@ -753,8 +755,8 @@ pub fn parse_program(tokens : Array[Token]) -> Program raise ParseError {
       }
       continue rest
     }
-    [Fn, LowerIdentifier("main"), ..] => {
-      guard parse_block_expr(tokens) is (Block(body), rest)
+    [Fn, LowerIdentifier("main"), .. rest] => {
+      guard parse_block_expr(rest) is (Block(body), rest)
       top_functions["main"] = {
         id: "main",
         user_defined_type: None,

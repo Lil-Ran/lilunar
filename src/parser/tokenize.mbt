@@ -1,5 +1,5 @@
 ///|
-suberror TokenizeError String
+pub(all) suberror TokenizeError String derive(Show)
 
 ///|
 pub(all) enum CompareOperator {
