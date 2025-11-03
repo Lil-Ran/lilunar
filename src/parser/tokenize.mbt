@@ -257,7 +257,7 @@ pub fn tokenize(input : String) -> Array[Token] raise TokenizeError {
       continue rest
     }
     [] => tokens.push(EOF)
-    [c, ..] => raise TokenizeError("Unexpected character: \{c}")
+    str => raise TokenizeError("Unexpected token: \{try? str[:20]} ...")
   }
   tokens
 }

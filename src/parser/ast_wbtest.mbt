@@ -209,7 +209,7 @@ test "parse_get_or_apply_level_expr" {
       EOF,
     ]),
     content=(
-      #|(FunctionCall(Identifier("f"), [Literal(Int(1))]), [RParen, EOF])
+      #|(FunctionCall(Identifier("f"), [Literal(Int(1))]), [EOF])
     ),
   )
 }

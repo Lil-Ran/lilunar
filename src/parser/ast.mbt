@@ -15,7 +15,7 @@ pub(all) enum Type {
 } derive(Show)
 
 ///|
-enum Literal {
+pub(all) enum Literal {
   Unit
   Bool(Bool)
   Int(Int)
@@ -23,20 +23,20 @@ enum Literal {
 } derive(Show)
 
 ///|
-enum AddSubOp {
+pub(all) enum AddSubOp {
   Add
   Sub
 } derive(Show)
 
 ///|
-enum MulDivRemOp {
+pub(all) enum MulDivRemOp {
   Mul
   Div
   Rem
 } derive(Show)
 
 ///|
-enum Pattern {
+pub(all) enum Pattern {
   Wildcard
   Identifier(String)
   Literal(Literal)
@@ -45,7 +45,7 @@ enum Pattern {
 } derive(Show)
 
 ///|
-enum Expr {
+pub(all) enum Expr {
   Or(Expr, Expr)
   And(Expr, Expr)
   Compare(CompareOperator, Expr, Expr)
@@ -69,7 +69,7 @@ enum Expr {
 } derive(Show)
 
 ///|
-struct Function {
+pub(all) struct Function {
   id : String
   user_defined_type : Type?
   params : Array[(String, Type?)]
@@ -78,15 +78,15 @@ struct Function {
 } derive(Show)
 
 ///|
-enum Binding {
+pub(all) enum Binding {
   Identifier(String)
   Wildcard
+  Tuple(Array[Binding])
 } derive(Show)
 
 ///|
-enum Stmt {
+pub(all) enum Stmt {
   Let(Binding, Type?, Expr)
-  LetTuple(Array[Binding], Type?, Expr)
   LetMut(String, Type?, Expr)
   Assign(Expr, Expr)
   While(Expr, Array[Stmt])
@@ -96,28 +96,28 @@ enum Stmt {
 } derive(Show)
 
 ///|
-struct TopLet {
+pub(all) struct TopLet {
   id : String
   type_ : Type?
   expr : Expr
 } derive(Show)
 
 ///|
-struct StructDef {
+pub(all) struct StructDef {
   id : String
   user_defined_type : Type?
   fields : Array[(String, Type)]
 } derive(Show)
 
 ///|
-struct EnumDef {
+pub(all) struct EnumDef {
   id : String
   user_defined_type : Type?
   variants : Array[(String, Array[Type])]
 } derive(Show)
 
 ///|
-struct Program {
+pub(all) struct Program {
   top_lets : Map[String, TopLet]
   top_functions : Map[String, Function]
   struct_defs : Map[String, StructDef]
@@ -125,7 +125,7 @@ struct Program {
 } derive(Show)
 
 ///|
-fn parse_type(
+pub fn parse_type(
   tokens : ArrayView[Token],
 ) -> (Type, ArrayView[Token]) raise ParseError {
   match tokens {
@@ -136,7 +136,7 @@ fn parse_type(
     [Array, LBracket, .. rest] => {
       let (elem_type, rest) = parse_type(rest)
       guard rest is [RBracket, .. rest] else {
-        raise ParseError("Expected ']' after array type")
+        raise ParseError("Expected ']' after array type, got \{rest[0]}")
       }
       (Array(elem_type), rest)
     }
@@ -156,7 +156,7 @@ fn parse_type(
             [RParen, ..] => continue r
             _ =>
               raise ParseError(
-                "Expected ',' or ')' or ')' '->' in tuple/function type",
+                "Expected ',' or ')' or ')' '->' in tuple/function type, got \{r[0]}",
               )
           }
           continue r
@@ -166,21 +166,26 @@ fn parse_type(
     [UpperIdentifier(name), LBracket, .. rest] => {
       let (type_arg, rest) = parse_type(rest)
       guard rest is [RBracket, .. rest] else {
-        raise ParseError("Expected ']' after generic type argument")
+        raise ParseError(
+          "Expected ']' after generic type argument, got \{rest[0]}",
+        )
       }
       (Generic(name, type_arg), rest)
     }
     [UpperIdentifier(name), .. rest] => (UserDefined(name), rest)
-    _ => raise ParseError("Unexpected token while parsing type")
+    tokens =>
+      raise ParseError("Unexpected token while parsing type: \{tokens[0]}")
   }
 }
 
 ///|
-fn parse_struct_decl(
+pub fn parse_struct_decl(
   tokens : ArrayView[Token],
 ) -> (StructDef, ArrayView[Token]) raise ParseError {
   guard tokens is [Struct, UpperIdentifier(id), .. rest] else {
-    raise ParseError("Expected upper case struct name after 'struct'")
+    raise ParseError(
+      "Expected upper case struct name after 'struct', got \{tokens[1]}",
+    )
   }
   let (user_defined_type, rest) = if rest
     is [LBracket, UpperIdentifier(type_), RBracket, .. r] {
@@ -189,7 +194,7 @@ fn parse_struct_decl(
     (None, rest)
   }
   guard rest is [LCurlyBracket, .. rest] else {
-    raise ParseError("Expected '{' after struct name")
+    raise ParseError("Expected '{' after struct name, got \{rest[0]}")
   }
   let fields = []
   loop rest {
@@ -200,19 +205,25 @@ fn parse_struct_decl(
       match r {
         [Semicolon, .. r] => continue r
         [RCurlyBracket, ..] => continue r
-        _ => raise ParseError("Expected ';' or '}' after struct field")
+        _ =>
+          raise ParseError(
+            "Expected ';' or '}' after struct field, got \{r[0]}",
+          )
       }
     }
-    _ => raise ParseError("Unexpected token in struct field list")
+    rest =>
+      raise ParseError("Unexpected token in struct field list, got \{rest[0]}")
   }
 }
 
 ///|
-fn parse_enum_decl(
+pub fn parse_enum_decl(
   tokens : ArrayView[Token],
 ) -> (EnumDef, ArrayView[Token]) raise ParseError {
   guard tokens is [Enum, UpperIdentifier(id), .. rest] else {
-    raise ParseError("Expected upper case enum name after 'enum'")
+    raise ParseError(
+      "Expected upper case enum name after 'enum', got \{tokens[1]}",
+    )
   }
   let (user_defined_type, rest) = if rest
     is [LBracket, UpperIdentifier(type_), RBracket, .. r] {
@@ -221,7 +232,7 @@ fn parse_enum_decl(
     (None, rest)
   }
   guard rest is [LCurlyBracket, .. rest] else {
-    raise ParseError("Expected '{' after enum name")
+    raise ParseError("Expected '{' after enum name, got \{rest[0]}")
   }
   let variants = []
   loop rest {
@@ -239,7 +250,7 @@ fn parse_enum_decl(
               [RParen, ..] => continue r
               _ =>
                 raise ParseError(
-                  "Expected ',' or ')' in enum variant type list",
+                  "Expected ',' or ')' in enum variant type list, got \{r[0]}",
                 )
             }
           }
@@ -251,15 +262,19 @@ fn parse_enum_decl(
       match r {
         [Semicolon, .. r] => continue r
         [RCurlyBracket, ..] => continue r
-        _ => raise ParseError("Expected ';' or '}' after enum variant")
+        _ =>
+          raise ParseError(
+            "Expected ';' or '}' after enum variant, got \{r[0]}",
+          )
       }
     }
-    _ => raise ParseError("Unexpected token in enum variant list")
+    rest =>
+      raise ParseError("Unexpected token in enum variant list, got \{rest[0]}")
   }
 }
 
 ///|
-fn parse_optional_type_annotation(
+pub fn parse_optional_type_annotation(
   tokens : ArrayView[Token],
 ) -> (Type?, ArrayView[Token]) raise ParseError {
   if tokens is [Colon, .. r] {
@@ -271,18 +286,18 @@ fn parse_optional_type_annotation(
 }
 
 ///|
-fn parse_let_stmt_type_expr(
+pub fn parse_let_stmt_type_expr(
   tokens : ArrayView[Token],
 ) -> (Type?, Expr, ArrayView[Token]) raise ParseError {
   let (type_, rest) = parse_optional_type_annotation(tokens)
   guard rest is [Assign, .. rest] else {
     raise ParseError(
-      "Expected '=' after identifier or type annotation in let declaration",
+      "Expected '=' after identifier or type annotation in let declaration, got \{rest[0]}",
     )
   }
   let (expr, rest) = parse_expr(rest)
   guard rest is [Semicolon, .. rest] else {
-    raise ParseError("Expected ';' after let statement")
+    raise ParseError("Expected ';' after let statement, got \{rest[0]}")
   }
   (type_, expr, rest)
 }
@@ -291,7 +306,7 @@ fn parse_let_stmt_type_expr(
 /// Returns `(Stmt, is_end_expr, rest_tokens)`.
 /// Semicolon is consumed for statements.
 /// End expr is wrapped in `Stmt::Expr`.
-fn parse_stmt_or_expr_end(
+pub fn parse_stmt_or_expr_end(
   tokens : ArrayView[Token],
 ) -> (Stmt, Bool, ArrayView[Token]) raise ParseError {
   match tokens {
@@ -306,19 +321,25 @@ fn parse_stmt_or_expr_end(
             match binding {
               LowerIdentifier(name) | UpperIdentifier(name) => Identifier(name)
               Wildcard => Wildcard
-              _ => raise ParseError("Unreachable")
+              _ => panic()
             },
           )
           match r {
             [Comma, .. r] => continue r
             [RParen, ..] => continue r
-            _ => raise ParseError("Expected ',' or ')' after let binding")
+            _ =>
+              raise ParseError(
+                "Expected ',' or ')' after let binding, got \{r[0]}",
+              )
           }
         }
-        _ => raise ParseError("Unexpected token in let tuple binding list")
+        rest =>
+          raise ParseError(
+            "Unexpected token in let tuple binding list, got \{rest[0]}",
+          )
       }
       let (type_, expr, rest) = parse_let_stmt_type_expr(rest)
-      (LetTuple(bindings, type_, expr), false, rest)
+      (Let(Tuple(bindings), type_, expr), false, rest)
     }
 
     // let_mut_stmt
@@ -332,7 +353,7 @@ fn parse_stmt_or_expr_end(
       let binding : Binding = match b {
         LowerIdentifier(name) | UpperIdentifier(name) => Identifier(name)
         Wildcard => Wildcard
-        _ => raise ParseError("Unreachable")
+        _ => panic()
       }
       let (type_, expr, rest) = parse_let_stmt_type_expr(rest)
       (Let(binding, type_, expr), false, rest)
@@ -350,10 +371,15 @@ fn parse_stmt_or_expr_end(
             [Comma, .. r] => continue r
             [RParen, ..] => continue r
             _ =>
-              raise ParseError("Expected ',' or ')' after function parameter")
+              raise ParseError(
+                "Expected ',' or ')' after function parameter, got \{r[0]}",
+              )
           }
         }
-        _ => raise ParseError("Unexpected token in function parameter list")
+        rest =>
+          raise ParseError(
+            "Unexpected token in function parameter list, got \{rest[0]}",
+          )
       }
       let (return_type, rest) = if rest is [Arrow, .. r] {
         let (t, r) = parse_type(r)
@@ -374,7 +400,7 @@ fn parse_stmt_or_expr_end(
     [Return, .. rest] => {
       let (expr, rest) = parse_expr(rest)
       guard rest is [Semicolon, .. rest] else {
-        raise ParseError("Expected ';' after return statement")
+        raise ParseError("Expected ';' after return statement, got \{rest[0]}")
       }
       (Return(expr), false, rest)
     }
@@ -383,13 +409,19 @@ fn parse_stmt_or_expr_end(
     [While, .. rest] => {
       let (cond_expr, rest) = parse_expr(rest)
       let stmts = []
+      guard rest is [LCurlyBracket, .. rest] else {
+        raise ParseError("Expected '{' after while condition, got \{rest[0]}")
+      }
       loop rest {
-        [RCurlyBracket, .. r] => (While(cond_expr, stmts), false, r)
+        [RCurlyBracket, .. r] => {
+          stmts.push(Expr(Literal(Unit)))
+          (While(cond_expr, stmts), false, r)
+        }
         r => {
           let (stmt, is_end_expr, rest) = parse_stmt_or_expr_end(r)
           if is_end_expr {
             raise ParseError(
-              "Unexpected end expression in while statement body",
+              "Unexpected end expression \{stmt} in while statement body",
             )
           }
           stmts.push(stmt)
@@ -410,28 +442,35 @@ fn parse_stmt_or_expr_end(
             _ => false
           }
           guard valid_left_value else {
-            raise ParseError("Invalid left-hand side in assignment")
+            raise ParseError("Invalid left-hand side in assignment: \{expr}")
           }
           let (rhs_expr, r) = parse_expr(r)
           guard r is [Semicolon, .. r] else {
-            raise ParseError("Expected ';' after assignment statement")
+            raise ParseError(
+              "Expected ';' after assignment statement, got \{r[0]}",
+            )
           }
           (Assign(expr, rhs_expr), false, r)
         }
         [Semicolon, .. r] => (Expr(expr), false, r)
         [RCurlyBracket, ..] => (Expr(expr), true, rest)
-        _ => raise ParseError("Expected ';' or '}' after expression statement")
+        rest =>
+          raise ParseError(
+            "Expected ';' or '}' after expression statement, got \{rest[0]}",
+          )
       }
     }
   }
 }
 
 ///|
-fn parse_block_expr(
+pub fn parse_block_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   guard tokens is [LCurlyBracket, .. rest] else {
-    raise ParseError("Expected '{' at start of block expression")
+    raise ParseError(
+      "Expected '{' at start of block expression, got \{tokens[0]}",
+    )
   }
   let stmts = []
   let rest = loop rest {
@@ -440,7 +479,9 @@ fn parse_block_expr(
       stmts.push(stmt)
       if is_end_expr {
         guard r is [RCurlyBracket, .. r] else {
-          raise ParseError("Expected '}' at end of block expression")
+          raise ParseError(
+            "Expected '}' at end of block expression, got \{r[0]}",
+          )
         }
         break r
       } else if r is [RCurlyBracket, .. r] {
@@ -454,11 +495,13 @@ fn parse_block_expr(
 }
 
 ///|
-fn parse_if_expr(
+pub fn parse_if_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   guard tokens is [If, .. rest] else {
-    raise ParseError("Expected 'if' at start of if expression")
+    raise ParseError(
+      "Expected 'if' at start of if expression, got \{tokens[0]}",
+    )
   }
   let (cond, rest) = parse_expr(rest)
   let (then_branch, rest) = parse_block_expr(rest)
@@ -477,7 +520,7 @@ fn parse_if_expr(
 }
 
 ///|
-fn parse_value_level_expr(
+pub fn parse_value_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   match tokens {
@@ -486,11 +529,15 @@ fn parse_value_level_expr(
     [Array, DoubleColon, LowerIdentifier("make"), LParen, .. rest] => {
       let (size_expr, rest) = parse_expr(rest)
       guard rest is [Comma, .. rest] else {
-        raise ParseError("Expected ',' after size expression in array make")
+        raise ParseError(
+          "Expected ',' after size expression in array make, got \{rest[0]}",
+        )
       }
       let (init_expr, rest) = parse_expr(rest)
       guard rest is [RParen, .. rest] else {
-        raise ParseError("Expected ')' after init expression in array make")
+        raise ParseError(
+          "Expected ')' after init expression in array make, got \{rest[0]}",
+        )
       }
       (ArrayMake(size_expr, init_expr), rest)
     }
@@ -506,10 +553,16 @@ fn parse_value_level_expr(
           match r {
             [Comma, .. r] => continue r
             [RCurlyBracket, ..] => continue r
-            _ => raise ParseError("Expected ',' or '}' after struct field")
+            _ =>
+              raise ParseError(
+                "Expected ',' or '}' after struct field, got \{r[0]}",
+              )
           }
         }
-        _ => raise ParseError("Unexpected token in struct construction")
+        rest =>
+          raise ParseError(
+            "Unexpected token in struct construction, got \{rest[0]}",
+          )
       }
     }
 
@@ -547,8 +600,10 @@ fn parse_value_level_expr(
           } else {
             (Tuple(exprs), r)
           }
-        _ =>
-          raise ParseError("Expected ',' or ')' in tuple or grouped expression")
+        r =>
+          raise ParseError(
+            "Expected ',' or ')' in tuple or grouped expression, got \{r[0]}",
+          )
       }
     }
 
@@ -562,10 +617,10 @@ fn parse_value_level_expr(
           elements.push(element)
           match r {
             [Comma, .. r] => continue r
-            [RBracket, ..] => (Array(elements), r)
+            [RBracket, ..] => continue r
             _ =>
               raise ParseError(
-                "Expected ',' or ']' in array literal expression",
+                "Expected ',' or ']' in array literal expression, got \{r[0]}",
               )
           }
         }
@@ -578,12 +633,13 @@ fn parse_value_level_expr(
     // identifier_expr
     [LowerIdentifier(name) | UpperIdentifier(name), .. rest] =>
       (Identifier(name), rest)
-    _ => raise ParseError("Unsupported value level expression")
+    tokens =>
+      raise ParseError("Unsupported value level expression: \{tokens[:3]}")
   }
 }
 
 ///|
-fn parse_get_or_apply_level_expr(
+pub fn parse_get_or_apply_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (value, rest) = parse_value_level_expr(tokens)
@@ -592,7 +648,7 @@ fn parse_get_or_apply_level_expr(
     [LBracket, .. r] => {
       let (index, r) = parse_expr(r)
       guard r is [RBracket, .. r] else {
-        raise ParseError("Expected ']' after index expression")
+        raise ParseError("Expected ']' after index expression, got \{r[0]}")
       }
       result = IndexAccess(result, index)
       continue r
@@ -606,8 +662,11 @@ fn parse_get_or_apply_level_expr(
           args.push(arg)
           match r {
             [Comma, .. r] => continue r
-            [RParen, ..] => break r
-            _ => raise ParseError("Expected ',' or ')' in function call args")
+            [RParen, ..] => continue r
+            _ =>
+              raise ParseError(
+                "Expected ',' or ')' in function call args, got \{r[0]}",
+              )
           }
         }
       }
@@ -623,7 +682,7 @@ fn parse_get_or_apply_level_expr(
 }
 
 ///|
-fn parse_if_level_expr(
+pub fn parse_if_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   match tokens {
@@ -634,7 +693,7 @@ fn parse_if_level_expr(
 }
 
 ///|
-fn parse_mul_div_level_expr(
+pub fn parse_mul_div_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (first, rest) = parse_if_level_expr(tokens)
@@ -660,7 +719,7 @@ fn parse_mul_div_level_expr(
 }
 
 ///|
-fn parse_add_sub_level_expr(
+pub fn parse_add_sub_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (first, rest) = parse_mul_div_level_expr(tokens)
@@ -681,7 +740,7 @@ fn parse_add_sub_level_expr(
 }
 
 ///|
-fn parse_compare_level_expr(
+pub fn parse_compare_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (first, rest) = parse_add_sub_level_expr(tokens)
@@ -695,7 +754,7 @@ fn parse_compare_level_expr(
 }
 
 ///|
-fn parse_and_level_expr(
+pub fn parse_and_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (first, rest) = parse_compare_level_expr(tokens)
@@ -711,7 +770,8 @@ fn parse_and_level_expr(
 }
 
 ///|
-fn parse_or_level_expr(
+#alias(parse_expr)
+pub fn parse_or_level_expr(
   tokens : ArrayView[Token],
 ) -> (Expr, ArrayView[Token]) raise ParseError {
   let (first, rest) = parse_and_level_expr(tokens)
@@ -727,13 +787,6 @@ fn parse_or_level_expr(
 }
 
 ///|
-fn parse_expr(
-  tokens : ArrayView[Token],
-) -> (Expr, ArrayView[Token]) raise ParseError {
-  parse_or_level_expr(tokens)
-}
-
-///|
 pub fn parse_program(tokens : Array[Token]) -> Program raise ParseError {
   let top_lets = Map::new()
   let top_functions = Map::new()
@@ -745,13 +798,15 @@ pub fn parse_program(tokens : Array[Token]) -> Program raise ParseError {
       let (type_, rest) = parse_optional_type_annotation(rest)
       guard rest is [Assign, .. rest] else {
         raise ParseError(
-          "Expected '=' after identifier or type annotation in let declaration",
+          "Expected '=' after identifier or type annotation in let declaration, got \{rest[0]}",
         )
       }
       let (expr, rest) = parse_expr(rest)
       top_lets[id] = { id, type_, expr }
       guard rest is [Semicolon, .. rest] else {
-        raise ParseError("Expected ';' after top let declaration")
+        raise ParseError(
+          "Expected ';' after top let declaration, got \{rest[0]}",
+        )
       }
       continue rest
     }
@@ -782,9 +837,9 @@ pub fn parse_program(tokens : Array[Token]) -> Program raise ParseError {
         }
         [UpperIdentifier(id) | LowerIdentifier(id), LParen, .. r] =>
           (None, id, r)
-        _ =>
+        rest =>
           raise ParseError(
-            "Expected function name (with optional type) after 'fn'",
+            "Expected function name (with optional type) after 'fn', got \{rest[0]}",
           )
       }
       let params = []
@@ -797,13 +852,20 @@ pub fn parse_program(tokens : Array[Token]) -> Program raise ParseError {
             [Comma, .. r] => continue r
             [RParen, ..] => continue r
             _ =>
-              raise ParseError("Expected ',' or ')' after function parameter")
+              raise ParseError(
+                "Expected ',' or ')' after function parameter, got \{r[0]}",
+              )
           }
         }
-        _ => raise ParseError("Unexpected token in function parameter list")
+        rest =>
+          raise ParseError(
+            "Unexpected token in function parameter list, got \{rest[0]}",
+          )
       }
       guard rest is [Arrow, .. rest] else {
-        raise ParseError("Expected '->' after function parameter list")
+        raise ParseError(
+          "Expected '->' after function parameter list, got \{rest[0]}",
+        )
       }
       let (return_type, rest) = parse_type(rest)
       guard parse_block_expr(rest) is (Block(body), rest)
