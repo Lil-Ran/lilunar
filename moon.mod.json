@@ -2,8 +2,8 @@
   "name": "Lil-Ran/lilunar",
   "version": "0.1.0",
   "deps": {
-    "moonbitlang/x": "0.4.34",
-    "Yoorkin/ArgParser": "0.1.11"
+    "moonbitlang/x": "0.4.36",
+    "Yoorkin/ArgParser": "0.2.0"
   },
   "readme": "README.mbt.md",
   "repository": "https://github.com/Lil-Ran/lilunar",
@@ -15,6 +15,6 @@
     "assembly"
   ],
   "description": "My MiniMoonBit to RISC-V compiler for MGPIC-2025.",
-  "preferred-target": "wasm-gc",
-  "source": "src"
+  "source": "src",
+  "preferred-target": "wasm-gc"
 }
