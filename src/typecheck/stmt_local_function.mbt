@@ -26,8 +26,9 @@ pub fn Context::check_local_function(
   let func_type = Function(param_list.map(p => p.1.kind), ret_type)
   self.type_env.set(func.id, { kind: func_type, mutable: false })
   //
-  self.enter_scope()
+  let parent_func_ret_ty = self.current_func_ret_ty
   self.current_func_ret_ty = Some(ret_type)
+  self.enter_scope()
   //
   for param in param_list {
     let (param_name, param_type) = param
@@ -42,6 +43,7 @@ pub fn Context::check_local_function(
   }
   //
   self.exit_scope()
+  self.current_func_ret_ty = parent_func_ret_ty
   //
   {
     fname: func.id,

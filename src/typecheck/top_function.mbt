@@ -31,10 +31,6 @@ pub fn Context::check_top_function_body(
   guard self.func_types.get(func.id) is Some(Function(param_types, ret_ty)) else {
     raise TypeCheckError("Function type for '\{func.id}' not found.")
   }
-  self.type_env.set(func.id, {
-    kind: Function(param_types, ret_ty),
-    mutable: false,
-  })
   self.enter_scope()
   self.current_func_ret_ty = Some(ret_ty)
   for i in 0..<param_names.length() {
@@ -48,6 +44,7 @@ pub fn Context::check_top_function_body(
     )
   }
   self.exit_scope()
+  self.current_func_ret_ty = None
   if func.user_defined_type is Some(UserDefined(udt)) {
     self.type_env.local_.remove("$Generic$\{udt}")
   }

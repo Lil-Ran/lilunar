@@ -82,6 +82,7 @@ pub fn Context::exit_scope(self : Context) -> Unit {
 }
 
 ///|
+#deprecated
 pub fn Context::set_current_func_ret_ty(self : Context, ty : TypeKind) -> Unit {
   self.current_func_ret_ty = Some(ty)
 }
@@ -115,7 +116,9 @@ pub fn Context::check_program(
   }
   // 收集顶层函数声明
   for name, func in program.top_functions {
-    self.func_types.set(name, self.check_top_function_type_decl(func))
+    let func_type = self.check_top_function_type_decl(func)
+    self.func_types.set(name, func_type)
+    self.type_env.set(name, { kind: func_type, mutable: false })
   }
   // 补充内建函数类型
   self.add_intrinsic_functions()
