@@ -98,56 +98,63 @@ pub fn Context::check_program(
   self : Context,
   program : @parser.Program,
 ) -> Program raise TypeCheckError {
-  self.collect_struct_names(program)
-  self.collect_function_types(program)
-  let struct_defs : Map[String, StructDef] = Map::new()
-  for name, struct_def in program.struct_defs {
-    let checked_struct_def = self.check_struct_def(struct_def)
-    struct_defs.set(name, checked_struct_def)
-    self.struct_defs.set(name, checked_struct_def)
-  }
-  let top_functions : Map[String, TopFunction] = Map::new()
-  for name, func in program.top_functions {
-    let checked_func = self.check_top_function(func)
-    top_functions.set(name, checked_func)
-    self.func_types.set(
-      name,
-      Function(checked_func.param_list.map(p => p.ty), checked_func.ret_ty),
-    )
-  }
-  let top_lets : Map[String, TopLet] = Map::new()
-  for name, let_def in program.top_lets {
-    let checked_let = self.check_top_let(let_def)
-    top_lets.set(name, checked_let)
-    self.type_env.set(name, checked_let.ty)
-  }
-  { top_lets, top_functions, struct_defs }
-}
-
-///|
-pub fn Context::collect_struct_names(
-  self : Context,
-  program : @parser.Program,
-) -> Unit raise TypeCheckError {
+  // 收集结构体名称
   for name, _ in program.struct_defs {
     if self.struct_defs.contains(name) {
       raise TypeCheckError("Duplicate struct definition: \{name}")
     }
     self.struct_defs.set(name, { name, fields: [] })
   }
+  // 此时除泛型外，所有存在的类型都已确定
+  // 收集结构体定义
+  let struct_defs : Map[String, StructDef] = Map::new()
+  for name, struct_def in program.struct_defs {
+    let checked_struct_def = self.check_struct_def(struct_def)
+    struct_defs.set(name, checked_struct_def)
+    self.struct_defs.set(name, checked_struct_def)
+  }
+  // 收集顶层函数声明
+  for name, func in program.top_functions {
+    self.func_types.set(name, self.check_top_function_type_decl(func))
+  }
+  // 补充内建函数类型
+  self.add_intrinsic_functions()
+  // 此时顶层变量初始化表达式可引用的类型都已确定
+  // 收集顶层变量类型和表达式
+  let top_lets : Map[String, TopLet] = Map::new()
+  for name, let_def in program.top_lets {
+    let checked_let = self.check_top_let(let_def)
+    top_lets.set(name, checked_let)
+    self.type_env.set(name, checked_let.ty)
+  }
+  // 此时所有顶层标识符的类型都已确定
+  // 检查顶层函数定义
+  let top_functions : Map[String, TopFunction] = Map::new()
+  for name, func in program.top_functions {
+    top_functions.set(name, self.check_top_function_body(func))
+  }
+  { top_lets, top_functions, struct_defs }
 }
 
 ///|
-pub fn Context::collect_function_types(
-  self : Context,
-  program : @parser.Program,
-) -> Unit {
-  for name, _ in program.top_functions {
-    let func_type = self.new_type_var()
-    self.func_types.set(name, func_type)
-  }
-  for name, _ in program.top_lets {
-    let let_type = self.new_type_var()
-    self.type_env.set(name, { kind: let_type, mutable: false })
+pub fn Context::add_intrinsic_functions(self : Context) -> Unit {
+  let map = Map::of([
+    ("read_int", Function([], Int)),
+    ("print_int", Function([Int], Unit)),
+    ("read_char", Function([], Int)),
+    ("print_char", Function([Int], Unit)),
+    ("print_endline", Function([], Unit)),
+    ("int_of_float", Function([Double], Int)),
+    ("float_of_int", Function([Int], Double)),
+    ("truncate", Function([Double], Int)),
+    ("floor", Function([Double], Double)),
+    ("abs_float", Function([Double], Double)),
+    ("sqrt", Function([Double], Double)),
+    ("sin", Function([Double], Double)),
+    ("cos", Function([Double], Double)),
+    ("atan", Function([Double], Double)),
+  ])
+  for name, ty in map {
+    self.type_env.set(name, { kind: ty, mutable: false })
   }
 }

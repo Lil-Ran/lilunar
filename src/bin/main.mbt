@@ -1,6 +1,22 @@
 ///|
+fn[T] println_panic(msg : String) -> T {
+  println("[FTL] \{msg}")
+  @sys.exit(1)
+  panic()
+}
+
+///|
+fn println_debug(msg : String) -> Unit {
+  println("[DBG] \{msg}")
+}
+
+///|
 fn main {
-  let argv = @sys.get_cli_args()
+  guard @sys.get_cli_args() is [_, .. argv] else {
+    println_panic("Failed to get CLI arguments")
+  }
+  let argv = argv.to_array()
+  println_debug("CLI arguments: \{argv}")
   let typecheck_only = Ref::new(false)
   let mut in_file = None
   let out_file = Ref::new("a.s")
@@ -15,44 +31,55 @@ fn main {
       (
         "--output",
         "-o",
-        @ArgParser.String(s => out_file.val = s),
+        @ArgParser.Set_string(out_file),
         "Output file (default: a.s)",
       ),
     ],
     fn(s) {
       if !in_file.is_empty() {
-        abort("multiple files are given")
+        println_panic("multiple files are given")
       }
       in_file = Some(s)
     },
     (
       #|Lilunar: Lil-Ran's experimental MiniMoonBit to RISC-V compiler for MGPIC-2025.
       #|
-      #|Usage: lilunar [options] <input-file>
-      #|
-      #|Options:
-      #|  --typecheck          Only run type checking
-      #|  -o, --output <file>  Output file (default: a.s)
+      #| usage: lilunar [options] <input-file>
       #|
     ),
     argv,
   ) catch {
-    e => abort("Argument parsing error: \{e}")
+    @ArgParser.ErrorMsg(msg) => println_panic("Argument parsing error: \{msg}")
+    e => println_panic("Unknown error during argument parsing: \{e}")
   }
-  let file = in_file.unwrap_or_else(abort("no input file provided"))
+  let file = in_file.unwrap_or_else(() => println_panic(
+    "no input file provided",
+  ))
+  println_debug("Compiling file: \{file}")
   let contents = @fs.read_file_to_string(file) catch {
-    e => abort("Failed to read file \{file}: \{e}")
+    @fs.IOError(msg) => println_panic("Failed to read file \{file}: \{msg}")
   }
+  println_debug(
+    (
+      #|
+      #|================================
+      $|\{contents}
+      #|================================
+    ),
+  )
   let program = try
     contents
     |> @parser.tokenize()
     |> @parser.parse_program()
     |> @typecheck.typecheck()
   catch {
-    e => abort("Parsing or type checking error: \{e}")
+    @parser.TokenizeError(msg) => println_panic("Tokenization error: \{msg}")
+    @parser.ParseError(msg) => println_panic("Parse error: \{msg}")
+    @typecheck.TypeCheckError(msg) => println_panic("Type check error: \{msg}")
+    _ => println_panic("Unknown error during compilation")
   }
   if typecheck_only.val {
-    println("Type checking passed.")
+    println_debug("Type checking passed.")
     return
   }
 

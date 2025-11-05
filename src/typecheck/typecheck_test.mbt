@@ -759,7 +759,7 @@ test "Top Function TypeCheck Test" {
   // parse
   let tokens = @parser.tokenize(code)
   let program = @parser.parse_program(tokens)
-  let _ = ctx.check_top_function(program.top_functions["fib"])
+  let _ = ctx.check_top_function_body(program.top_functions["fib"])
 
 }
 

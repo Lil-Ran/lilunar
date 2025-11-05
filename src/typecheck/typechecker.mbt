@@ -3,10 +3,10 @@ pub fn typecheck(program : @parser.Program) -> Program raise TypeCheckError {
   let ctx = Context::new()
   let checked_program = ctx.check_program(program)
   let result = ctx.substitute_type_var(checked_program)
-
-  // XXX: do not to_string
-  if result.to_string().contains("TypeVar") {
-    raise TypeCheckError("unsubstituted type variable remains")
+  for v in ctx.type_vars.values() {
+    if ctx.deref_type_var(v) is TypeVar(_) {
+      raise TypeCheckError("unsubstituted type variable remains")
+    }
   }
   result
 }
