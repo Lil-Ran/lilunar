@@ -563,7 +563,7 @@ test "Block Expr TypeCheck Test" {
   // TypeCheck first block expr
   let (block_expr1, tok_view) = @parser.parse_block_expr(tok_view)
   let checked_block1 = ctx.check_block_expr(block_expr1)
-  assert_true(checked_block1.stmts.length() is 5) // Lilunar adds an implicit Expr(Unit) at the end
+  assert_true(checked_block1.stmts.length() is 4)
   assert_true(checked_block1.ty is Unit)
   // TypeCheck second block expr
   let (block_expr2, tok_view) = @parser.parse_block_expr(tok_view)

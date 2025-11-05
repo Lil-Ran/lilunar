@@ -485,7 +485,12 @@ pub fn parse_block_expr(
         }
         break r
       } else if r is [RCurlyBracket, .. r] {
-        stmts.push(Expr(Literal(Unit)))
+        // Ref: syntax.typ:123-125
+        // - 一个Block 块可以有返回值，块内的最后一条语句可以是一个expr，也可以是一个`stmt`，如果块的最后一个语句是一个`expr`，则该块的值就是这个 `expr` 的值。如果块的最后一个语句是一个 `stmt`，且这个块是一个`expr_stmt`，则该块的值就是这个 `stmt` 的值。
+        // 例如， ```rust let a = 1; { let b = 2; a + b }``` 的值是 `3`，```rust let a = 1; { let b = 2; a + b; }``` 的值是 `3`，而```rust let a = 1; { let b = 2; let _ = a + b; }``` 的值是 `()`。
+        if !(stmts is [.., Expr(_)]) {
+          stmts.push(Expr(Literal(Unit)))
+        }
         break r
       }
       continue r

@@ -2,36 +2,38 @@ import os
 import asyncio
 
 
-async def check_file(filepath):
+async def check_file(in_path, out_path):
     proc = await asyncio.create_subprocess_exec(
         "moon",
         "run",
         "src/bin/main.mbt",
         "--",
-        "--typecheck",
-        filepath,
+        in_path,
+        "-o",
+        out_path,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
     stdout, stderr = await proc.communicate()
     if proc.returncode != 0:
         print(f"""
-[{proc.returncode}] Error in file {filepath}:
+[{proc.returncode}] Error in file {in_path}:
 ======== STDOUT ========
 {stdout.decode()}
 ======== STDERR ========
 {stderr.decode()}
 """)
     else:
-        print(f"File {filepath} compiled successfully.")
+        print(f"File {in_path} compiled successfully.")
 
 
 async def main():
     tasks = []
     for file in os.listdir("contest-2025-data/test_cases/mbt"):
         if file.endswith(".mbt"):
-            filepath = os.path.join("contest-2025-data/test_cases/mbt", file)
-            tasks.append(check_file(filepath))
+            in_path = os.path.join("contest-2025-data/test_cases/mbt", file)
+            out_path = os.path.join("output/repo", file.replace(".mbt", ".s"))
+            tasks.append(check_file(in_path, out_path))
     await asyncio.gather(*tasks)
 
 

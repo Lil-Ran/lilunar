@@ -154,7 +154,7 @@ test "parse_block_expr" {
       RCurlyBracket,
       EOF,
     ]),
-    content="(Block([Expr(Literal(Int(1))), Expr(Literal(Unit))]), [EOF])",
+    content="(Block([Expr(Literal(Int(1)))]), [EOF])",
   )
 }
 
@@ -226,7 +226,7 @@ test "parse_if_level_expr" {
       RCurlyBracket,
       EOF,
     ]),
-    content="(If(Literal(Int(0)), Block([Expr(Literal(Int(1))), Expr(Literal(Unit))]), None), [EOF])",
+    content="(If(Literal(Int(0)), Block([Expr(Literal(Int(1)))]), None), [EOF])",
   )
 }
 
@@ -333,6 +333,8 @@ test "parse_program" {
       LCurlyBracket,
       IntLiteral(0),
       Semicolon,
+      LParen,
+      RParen,
       RCurlyBracket,
       EOF,
     ]),
