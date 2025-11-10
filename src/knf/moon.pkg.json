@@ -1,0 +1,8 @@
+{
+  "import": [
+    "Lil-Ran/lilunar/typecheck"
+  ],
+  "test-import": [
+    "Lil-Ran/lilunar/parser"
+  ]
+}

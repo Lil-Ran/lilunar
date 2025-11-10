@@ -1,3 +1,3 @@
 {
-  "emit": "asm"
+  "emit": "llvm"
 }

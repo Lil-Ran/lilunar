@@ -11,10 +11,9 @@
   "keywords": [
     "MiniMoonBit",
     "compiler",
-    "RISC-V",
-    "assembly"
+    "MGPIC-2025"
   ],
-  "description": "My MiniMoonBit to RISC-V compiler for MGPIC-2025.",
+  "description": "Lil-Ran's MiniMoonBit to LLVM IR compiler for MGPIC-2025.",
   "source": "src",
   "preferred-target": "wasm-gc"
 }

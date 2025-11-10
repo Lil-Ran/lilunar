@@ -42,7 +42,7 @@ fn main {
       in_file = Some(s)
     },
     (
-      #|Lilunar: Lil-Ran's experimental MiniMoonBit to RISC-V compiler for MGPIC-2025.
+      #|Lilunar: Lil-Ran's experimental MiniMoonBit to LLVM IR compiler for MGPIC-2025.
       #|
       #| usage: lilunar [options] <input-file>
       #|
@@ -61,7 +61,7 @@ fn main {
   }
   println_debug(
     (
-      #|
+      #|Source:
       #|================================
       $|\{contents}
       #|================================
@@ -82,11 +82,25 @@ fn main {
     println_debug("Type checking passed.")
     return
   }
-
-  // let asm_string = ...
-  // if out_file.val == "-" {
-  //   println(asm_string)
-  // } else {
-  //   @fs.write_string_to_file?(out_file.val, asm_string).unwrap()
-  // }
+  let knf = @knf.knf_transform(program) catch {
+    @knf.KnfTransformError(msg) =>
+      println_panic("KNF transformation error: \{msg}")
+  }
+  println_debug(
+    (
+      #|KNF:
+      #|================================
+      $|\{knf}
+      #|================================
+    ),
+  )
+  let output_string = knf.to_string()
+  if out_file.val == "-" {
+    println(output_string)
+  } else {
+    @fs.write_string_to_file(out_file.val, output_string) catch {
+      @fs.IOError(msg) =>
+        println_panic("Failed to write to output file \{out_file.val}: \{msg}")
+    }
+  }
 }

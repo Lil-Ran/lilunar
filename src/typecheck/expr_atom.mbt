@@ -81,6 +81,14 @@ pub fn Context::check_atom_expr(
       let field_exprs = []
       for field in fields {
         let (field_name, field_expr) = field
+        for existing_field in field_exprs {
+          let (existing_field_name, _) = existing_field
+          if existing_field_name == field_name {
+            raise TypeCheckError(
+              "Duplicate field '\{field_name}' in struct '\{name}' construction.",
+            )
+          }
+        }
         let expected_type = def
           .get_field_type(field_name)
           .or_error(

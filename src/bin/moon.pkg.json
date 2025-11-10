@@ -5,6 +5,7 @@
     "Yoorkin/ArgParser",
     "moonbitlang/x/fs",
     "Lil-Ran/lilunar/parser",
-    "Lil-Ran/lilunar/typecheck"
+    "Lil-Ran/lilunar/typecheck",
+    "Lil-Ran/lilunar/knf"
   ]
 }

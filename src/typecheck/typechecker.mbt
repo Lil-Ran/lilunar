@@ -33,7 +33,7 @@ pub fn Context::substitute_type_var(
         name: param.name,
         ty: self.deref_type_var(param.ty),
       }),
-      ret_ty: self.deref_type_var(top_func.ret_ty),
+      ty: self.deref_type_var(top_func.ty),
       body: self.substitute_type_var_for_block_expr(top_func.body),
     })
   }

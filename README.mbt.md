@@ -1,6 +1,8 @@
 # Lilunar
 
-Lil-Ran's MiniMoonBit to RISC-V compiler for [MGPIC-2025](https://www.moonbitlang.cn/2025-mgpic-compiler).
+🚧 **To be continued...**
+
+Lil-Ran's MiniMoonBit to LLVM IR compiler for [MGPIC-2025](https://www.moonbitlang.cn/2025-mgpic-compiler).
 
 It is not optimized yet.
 

@@ -15,9 +15,16 @@ pub fn Context::check_block_expr(
   self.enter_scope()
   let checked_stmts = stmts.map(stmt => self.check_stmt(stmt))
   self.exit_scope()
-  let stmts_count = checked_stmts.length()
-  guard stmts_count > 0 && checked_stmts[stmts_count - 1].kind is ExprStmt(expr) else {
+  guard checked_stmts is [.., { kind: ExprStmt(expr) }] else {
     return { stmts: checked_stmts, ty: Unit }
   }
-  { stmts: checked_stmts, ty: expr.ty }
+  if checked_stmts is [.., { kind: ReturnStmt(ret) }] {
+    { stmts: checked_stmts, ty: ret.ty }
+  } else if checked_stmts is [.., stmt1, stmt2] &&
+    stmt2.kind is ExprStmt({ ty: Unit, .. }) &&
+    stmt1.kind is ReturnStmt(ret) {
+    { stmts: checked_stmts, ty: ret.ty }
+  } else {
+    { stmts: checked_stmts, ty: expr.ty }
+  }
 }

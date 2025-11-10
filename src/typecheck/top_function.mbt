@@ -8,7 +8,7 @@ pub(all) struct Param {
 pub(all) struct TopFunction {
   fname : String
   param_list : Array[Param]
-  ret_ty : TypeKind
+  ty : TypeKind
   body : BlockExpr
 } derive(Show)
 
@@ -28,7 +28,8 @@ pub fn Context::check_top_function_body(
   }
   let param_names = func.params.map(param => param.0)
   let param_list = []
-  guard self.func_types.get(func.id) is Some(Function(param_types, ret_ty)) else {
+  guard self.func_types.get(func.id) is Some(ty) &&
+    ty is Function(param_types, ret_ty) else {
     raise TypeCheckError("Function type for '\{func.id}' not found.")
   }
   self.enter_scope()
@@ -48,7 +49,7 @@ pub fn Context::check_top_function_body(
   if func.user_defined_type is Some(UserDefined(udt)) {
     self.type_env.local_.remove("$Generic$\{udt}")
   }
-  { fname: func.id, param_list, ret_ty, body: checked_body }
+  { fname: func.id, param_list, ty, body: checked_body }
 }
 
 ///|
