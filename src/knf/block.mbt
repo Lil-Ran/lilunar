@@ -13,9 +13,6 @@ pub fn Context::block_expr_to_knf(
   for stmt in expr.stmts {
     stmts.append(self.stmt_to_knf(stmt))
   }
-  if stmts is [.., ExprStmt(Unit)] {
-    ignore(stmts.pop())
-  }
   let ty = self.typekind_to_knf(expr.ty)
   { stmts, ty }
 }

@@ -9,7 +9,7 @@ pub(all) struct Name {
 
 ///|
 pub fn Name::wildcard() -> Name {
-  Name::{ id: "_", slot: 0 }
+  { id: "_", slot: 0 }
 }
 
 ///|
@@ -29,7 +29,7 @@ pub(all) struct Env {
 
 ///|
 pub fn Env::new(parent? : Env? = None) -> Env {
-  Env::{ local_: Map::new(), capture: Map::new(), parent }
+  { local_: Map::new(), capture: Map::new(), parent }
 }
 
 ///|
@@ -81,7 +81,7 @@ pub(all) struct Context {
 
 ///|
 pub fn Context::new() -> Context {
-  Context::{ name_env: Env::new(), capture: Array::new(), globals: Map::new() }
+  { name_env: Env::new(), capture: Array::new(), globals: Map::new() }
 }
 
 ///|

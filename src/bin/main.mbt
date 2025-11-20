@@ -19,7 +19,8 @@ fn main {
   println_debug("CLI arguments: \{argv}")
   let typecheck_only = Ref::new(false)
   let mut in_file = None
-  let out_file = Ref::new("a.s")
+  let knf_out_file = Ref::new("")
+  let out_file = Ref::new("a.ll")
   @ArgParser.parse(
     [
       (
@@ -33,6 +34,12 @@ fn main {
         "-o",
         @ArgParser.Set_string(out_file),
         "Output file (default: a.s)",
+      ),
+      (
+        "--knf-output",
+        "",
+        @ArgParser.Set_string(knf_out_file),
+        "KNF Output file",
       ),
     ],
     fn(s) {
@@ -56,19 +63,19 @@ fn main {
     "no input file provided",
   ))
   println_debug("Compiling file: \{file}")
-  let contents = @fs.read_file_to_string(file) catch {
+  let source = @fs.read_file_to_string(file) catch {
     @fs.IOError(msg) => println_panic("Failed to read file \{file}: \{msg}")
   }
   println_debug(
     (
       #|Source:
       #|================================
-      $|\{contents}
+      $|\{source}
       #|================================
     ),
   )
   let program = try
-    contents
+    source
     |> @parser.tokenize()
     |> @parser.parse_program()
     |> @typecheck.typecheck()
@@ -86,15 +93,22 @@ fn main {
     @knf.KnfTransformError(msg) =>
       println_panic("KNF transformation error: \{msg}")
   }
+  let knf_string = knf.to_string()
   println_debug(
     (
       #|KNF:
       #|================================
-      $|\{knf}
+      $|\{knf_string}
       #|================================
     ),
   )
-  let output_string = knf.to_string()
+  if knf_out_file.val != "" {
+    @fs.write_string_to_file(knf_out_file.val, knf_string) catch {
+      @fs.IOError(msg) =>
+        println_panic("Failed to write KNF to file \{knf_out_file.val}: \{msg}")
+    }
+  }
+  let output_string = knf_string
   if out_file.val == "-" {
     println(output_string)
   } else {

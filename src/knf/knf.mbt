@@ -12,22 +12,21 @@ pub fn Context::program_to_knf(
 ) -> KnfProgram raise KnfTransformError {
   let knf_struct_defs = Map::new()
   for name, struct_def in prog.struct_defs {
-    let knf_struct_def = self.struct_def_to_knf(struct_def)
-    knf_struct_defs.set(name, knf_struct_def)
+    knf_struct_defs.set(name, self.struct_def_to_knf(struct_def))
   }
   for name, func in prog.top_functions {
-    let func_type = self.typekind_to_knf(func.ty)
-    self.globals.set(name, func_type)
+    self.globals.set(name, self.typekind_to_knf(func.ty))
+  }
+  for name, top_let in prog.top_lets {
+    self.globals.set(name, self.type_to_knf(top_let.ty))
   }
   let knf_top_lets = Map::new()
   for name, top_let in prog.top_lets {
-    let knf_top_let = self.top_let_to_knf(top_let)
-    knf_top_lets.set(name, knf_top_let)
+    knf_top_lets.set(name, self.top_let_to_knf(top_let))
   }
   let knf_functions = Map::new()
   for name, func in prog.top_functions {
-    let knf_func = self.top_function_to_knf(func)
-    knf_functions.set(name, knf_func)
+    knf_functions.set(name, self.top_function_to_knf(func))
   }
   {
     struct_defs: knf_struct_defs,

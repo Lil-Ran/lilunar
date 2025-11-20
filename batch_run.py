@@ -2,7 +2,7 @@ import os
 import asyncio
 
 
-async def check_file(in_path, out_path):
+async def check_file(in_path, out_path, knf_path):
     proc = await asyncio.create_subprocess_exec(
         "moon",
         "run",
@@ -11,6 +11,8 @@ async def check_file(in_path, out_path):
         in_path,
         "-o",
         out_path,
+        "--knf-output",
+        knf_path,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -33,7 +35,8 @@ async def main():
         if file.endswith(".mbt"):
             in_path = os.path.join("contest-2025-data/test_cases/mbt", file)
             out_path = os.path.join("output/repo", file.replace(".mbt", ".ll"))
-            tasks.append(check_file(in_path, out_path))
+            knf_path = os.path.join("output/repo", file.replace(".mbt", ".txt"))
+            tasks.append(check_file(in_path, out_path, knf_path))
     await asyncio.gather(*tasks)
 
 

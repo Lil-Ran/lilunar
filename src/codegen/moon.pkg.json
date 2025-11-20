@@ -1,0 +1,13 @@
+{
+  "import": [
+    "Lil-Ran/lilunar/knf",
+    {
+      "path": "Kaida-Amethyst/MoonLLVM/IR",
+      "alias": "llvm"
+    }
+  ],
+  "test-import": [
+    "Lil-Ran/lilunar/parser",
+    "Lil-Ran/lilunar/typecheck"
+  ]
+}

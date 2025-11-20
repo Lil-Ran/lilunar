@@ -1,0 +1,304 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Lil-Ran/lilunar/typecheck"
+
+import(
+  "Lil-Ran/lilunar/parser"
+)
+
+// Values
+fn parser_pattern_map(@parser.Binding) -> Pattern
+
+fn typecheck(@parser.Program) -> Program raise TypeCheckError
+
+// Errors
+pub(all) suberror TypeCheckError String
+impl Show for TypeCheckError
+
+// Types and methods
+pub(all) enum AddSubOp {
+  Add
+  Sub
+}
+impl Show for AddSubOp
+
+pub(all) struct ApplyExpr {
+  kind : ApplyExprKind
+  ty : TypeKind
+}
+impl Show for ApplyExpr
+
+pub(all) enum ApplyExprKind {
+  AtomExpr(AtomExpr)
+  ArrayAccess(ApplyExpr, Expr)
+  FieldAccess(ApplyExpr, String)
+  Call(ApplyExpr, Array[Expr])
+}
+impl Show for ApplyExprKind
+
+pub(all) struct AssignStmt {
+  left_value : LeftValue
+  expr : Expr
+}
+impl Show for AssignStmt
+
+pub(all) struct AtomExpr {
+  kind : AtomExprKind
+  ty : TypeKind
+}
+impl Show for AtomExpr
+
+pub(all) enum AtomExprKind {
+  Int(Int)
+  Double(Double)
+  Bool(Bool)
+  Unit
+  Ident(String)
+  Tuple(Array[Expr])
+  Array(Array[Expr])
+  ArrayMake(Expr, Expr)
+  StructConstruct(StructConstructExpr)
+}
+impl Show for AtomExprKind
+
+pub(all) struct BlockExpr {
+  stmts : Array[Stmt]
+  ty : TypeKind
+}
+impl Show for BlockExpr
+
+pub(all) enum CompareOperator {
+  Equal
+  NotEqual
+  GreaterEqual
+  LessEqual
+  Greater
+  Less
+}
+impl Show for CompareOperator
+
+pub(all) struct Context {
+  mut type_env : Env
+  type_vars : Map[Int, TypeKind]
+  struct_defs : Map[String, StructDef]
+  func_types : Map[String, TypeKind]
+  mut current_func_ret_ty : TypeKind?
+}
+fn Context::add_intrinsic_functions(Self) -> Unit
+fn Context::check_apply_expr(Self, @parser.Expr) -> ApplyExpr raise TypeCheckError
+fn Context::check_assign_stmt(Self, @parser.Stmt) -> AssignStmt raise TypeCheckError
+fn Context::check_atom_expr(Self, @parser.Expr) -> AtomExpr raise TypeCheckError
+fn Context::check_block_expr(Self, @parser.Expr) -> BlockExpr raise TypeCheckError
+fn Context::check_expr(Self, @parser.Expr) -> Expr raise TypeCheckError
+fn Context::check_if_expr(Self, @parser.Expr) -> IfExpr raise TypeCheckError
+fn Context::check_left_value(Self, @parser.Expr) -> LeftValue raise TypeCheckError
+fn Context::check_let_mut_stmt(Self, @parser.Stmt) -> LetMutStmt raise TypeCheckError
+fn Context::check_let_stmt(Self, @parser.Stmt) -> LetStmt raise TypeCheckError
+fn Context::check_local_function(Self, @parser.Function) -> LocalFunction raise TypeCheckError
+fn Context::check_parser_type(Self, @parser.Type, mutable? : Bool) -> Type raise TypeCheckError
+fn Context::check_program(Self, @parser.Program) -> Program raise TypeCheckError
+fn Context::check_stmt(Self, @parser.Stmt) -> Stmt raise TypeCheckError
+fn Context::check_struct_def(Self, @parser.StructDef) -> StructDef raise TypeCheckError
+fn Context::check_top_function_body(Self, @parser.Function) -> TopFunction raise TypeCheckError
+fn Context::check_top_function_type_decl(Self, @parser.Function) -> TypeKind raise TypeCheckError
+fn Context::check_top_let(Self, @parser.TopLet) -> TopLet raise TypeCheckError
+fn Context::check_while_stmt(Self, @parser.Stmt) -> WhileStmt raise TypeCheckError
+fn Context::deref_type_var(Self, TypeKind) -> TypeKind
+fn Context::enter_scope(Self) -> Unit
+fn Context::exit_scope(Self) -> Unit
+fn Context::is_type_compatible(Self, TypeKind, TypeKind) -> Bool
+fn Context::lookup_type(Self, String) -> Type?
+fn Context::new() -> Self
+fn Context::new_type_var(Self) -> TypeKind
+#deprecated
+fn Context::set_current_func_ret_ty(Self, TypeKind) -> Unit
+fn Context::set_pattern_types(Self, Pattern, TypeKind) -> Unit raise TypeCheckError
+fn Context::substitute_type_var(Self, Program) -> Program
+fn Context::substitute_type_var_for_expr(Self, Expr) -> Expr
+
+pub(all) struct Env {
+  local_ : Map[String, Type]
+  parent : Env?
+}
+fn Env::get(Self, String) -> Type?
+fn Env::new(parent? : Self?) -> Self
+fn Env::set(Self, String, Type) -> Unit
+
+pub(all) struct Expr {
+  kind : ExprKind
+  ty : TypeKind
+}
+impl Show for Expr
+
+pub(all) enum ExprKind {
+  ApplyExpr(ApplyExpr)
+  BlockExpr(BlockExpr)
+  NotExpr(Expr)
+  NegExpr(Expr)
+  Compare(CompareOperator, Expr, Expr)
+  AddSub(AddSubOp, Expr, Expr)
+  MulDivRem(MulDivRemOp, Expr, Expr)
+  And(Expr, Expr)
+  Or(Expr, Expr)
+  IfExpr(IfExpr)
+}
+impl Show for ExprKind
+
+pub(all) struct IfExpr {
+  cond : Expr
+  then_block : BlockExpr
+  else_block : Expr?
+  ty : TypeKind
+}
+impl Show for IfExpr
+
+pub(all) struct LeftValue {
+  kind : LeftValueKind
+  ty : Type
+}
+impl Show for LeftValue
+
+pub(all) enum LeftValueKind {
+  Ident(String)
+  ArrayAccess(LeftValue, Expr)
+  FieldAccess(LeftValue, String)
+}
+impl Show for LeftValueKind
+
+pub(all) struct LetMutStmt {
+  name : String
+  ty : Type
+  expr : Expr
+}
+impl Show for LetMutStmt
+
+pub(all) struct LetStmt {
+  pattern : Pattern
+  ty : TypeKind
+  expr : Expr
+}
+impl Show for LetStmt
+
+pub(all) struct LocalFunction {
+  fname : String
+  param_list : Array[(String, Type)]
+  ret_ty : Type
+  body : BlockExpr
+}
+impl Show for LocalFunction
+
+pub(all) enum MulDivRemOp {
+  Mul
+  Div
+  Rem
+}
+impl Show for MulDivRemOp
+
+pub(all) struct Param {
+  name : String
+  ty : TypeKind
+}
+impl Show for Param
+
+pub(all) struct Pattern {
+  kind : PatternKind
+}
+impl Eq for Pattern
+impl Show for Pattern
+
+pub(all) enum PatternKind {
+  Wildcard
+  Ident(String)
+  Tuple(Array[Pattern])
+}
+impl Eq for PatternKind
+impl Show for PatternKind
+
+pub(all) struct Program {
+  top_lets : Map[String, TopLet]
+  top_functions : Map[String, TopFunction]
+  struct_defs : Map[String, StructDef]
+}
+impl Show for Program
+
+pub(all) struct Stmt {
+  kind : StmtKind
+}
+impl Show for Stmt
+
+pub(all) enum StmtKind {
+  LetStmt(LetStmt)
+  LetMutStmt(LetMutStmt)
+  AssignStmt(AssignStmt)
+  WhileStmt(WhileStmt)
+  ExprStmt(Expr)
+  ReturnStmt(Expr)
+  LocalFunction(LocalFunction)
+}
+impl Show for StmtKind
+
+pub(all) struct StructConstructExpr {
+  name : String
+  fields : Array[(String, Expr)]
+}
+impl Show for StructConstructExpr
+
+pub(all) struct StructDef {
+  name : String
+  fields : Array[StructField]
+}
+fn StructDef::get_field_type(Self, String) -> Type?
+impl Show for StructDef
+
+pub(all) struct StructField {
+  name : String
+  ty : Type
+}
+impl Show for StructField
+
+pub(all) struct TopFunction {
+  fname : String
+  param_list : Array[Param]
+  ty : TypeKind
+  body : BlockExpr
+}
+impl Show for TopFunction
+
+pub(all) struct TopLet {
+  name : String
+  ty : Type
+  expr : Expr
+}
+impl Show for TopLet
+
+pub(all) struct Type {
+  kind : TypeKind
+  mutable : Bool
+}
+impl Show for Type
+
+pub(all) enum TypeKind {
+  Unit
+  Bool
+  Int
+  Double
+  Tuple(Array[TypeKind])
+  Array(TypeKind)
+  Function(Array[TypeKind], TypeKind)
+  Struct(String)
+  Any
+  TypeVar(Int)
+}
+impl Eq for TypeKind
+impl Hash for TypeKind
+impl Show for TypeKind
+
+pub(all) struct WhileStmt {
+  cond : Expr
+  body : BlockExpr
+}
+impl Show for WhileStmt
+
+// Type aliases
+
+// Traits
+

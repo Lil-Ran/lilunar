@@ -1,0 +1,235 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Lil-Ran/lilunar/parser"
+
+// Values
+fn parse_add_sub_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_and_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_block_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_compare_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_enum_decl(ArrayView[Token]) -> (EnumDef, ArrayView[Token]) raise ParseError
+
+fn parse_get_or_apply_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_if_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_if_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_let_stmt_type_expr(ArrayView[Token]) -> (Type?, Expr, ArrayView[Token]) raise ParseError
+
+fn parse_mul_div_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_optional_type_annotation(ArrayView[Token]) -> (Type?, ArrayView[Token]) raise ParseError
+
+#alias(parse_expr)
+fn parse_or_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn parse_program(Array[Token]) -> Program raise ParseError
+
+fn parse_stmt_or_expr_end(ArrayView[Token]) -> (Stmt, Bool, ArrayView[Token]) raise ParseError
+
+fn parse_struct_decl(ArrayView[Token]) -> (StructDef, ArrayView[Token]) raise ParseError
+
+fn parse_type(ArrayView[Token]) -> (Type, ArrayView[Token]) raise ParseError
+
+fn parse_value_level_expr(ArrayView[Token]) -> (Expr, ArrayView[Token]) raise ParseError
+
+fn tokenize(String) -> Array[Token] raise TokenizeError
+
+// Errors
+pub(all) suberror ParseError String
+impl Show for ParseError
+
+pub(all) suberror TokenizeError String
+impl Show for TokenizeError
+
+// Types and methods
+pub(all) enum AddSubOp {
+  Add
+  Sub
+}
+impl Show for AddSubOp
+
+pub(all) enum Binding {
+  Identifier(String)
+  Wildcard
+  Tuple(Array[Binding])
+}
+impl Show for Binding
+
+pub(all) enum CompareOperator {
+  Equal
+  NotEqual
+  GreaterEqual
+  LessEqual
+  Greater
+  Less
+}
+impl Show for CompareOperator
+
+pub(all) struct EnumDef {
+  id : String
+  user_defined_type : Type?
+  variants : Array[(String, Array[Type])]
+}
+impl Show for EnumDef
+
+pub(all) enum Expr {
+  Or(Expr, Expr)
+  And(Expr, Expr)
+  Compare(CompareOperator, Expr, Expr)
+  AddSub(AddSubOp, Expr, Expr)
+  MulDivRem(MulDivRemOp, Expr, Expr)
+  Neg(Expr)
+  Not(Expr)
+  If(Expr, Expr, Expr?)
+  Match(Expr, Array[(Pattern, Expr)])
+  IndexAccess(Expr, Expr)
+  FieldAccess(Expr, String)
+  FunctionCall(Expr, Array[Expr])
+  ArrayMake(Expr, Expr)
+  StructConstruct(String, Array[(String, Expr)])
+  EnumConstruct(String?, String, Array[Expr])
+  Literal(Literal)
+  Tuple(Array[Expr])
+  Array(Array[Expr])
+  Identifier(String)
+  Block(Array[Stmt])
+}
+impl Show for Expr
+
+pub(all) struct Function {
+  id : String
+  user_defined_type : Type?
+  params : Array[(String, Type?)]
+  return_type : Type?
+  body : Array[Stmt]
+}
+impl Show for Function
+
+pub(all) enum Literal {
+  Unit
+  Bool(Bool)
+  Int(Int)
+  Double(Double)
+}
+impl Show for Literal
+
+pub(all) enum MulDivRemOp {
+  Mul
+  Div
+  Rem
+}
+impl Show for MulDivRemOp
+
+pub(all) enum Pattern {
+  Wildcard
+  Identifier(String)
+  Literal(Literal)
+  Tuple(Array[Pattern])
+  Enum(String?, String, Array[Pattern])
+}
+impl Show for Pattern
+
+pub(all) struct Program {
+  top_lets : Map[String, TopLet]
+  top_functions : Map[String, Function]
+  struct_defs : Map[String, StructDef]
+  enum_defs : Map[String, EnumDef]
+}
+impl Show for Program
+
+pub(all) enum Stmt {
+  Let(Binding, Type?, Expr)
+  LetMut(String, Type?, Expr)
+  Assign(Expr, Expr)
+  While(Expr, Array[Stmt])
+  Expr(Expr)
+  Return(Expr)
+  LocalFunction(Function)
+}
+impl Show for Stmt
+
+pub(all) struct StructDef {
+  id : String
+  user_defined_type : Type?
+  fields : Array[(String, Type)]
+}
+impl Show for StructDef
+
+pub(all) enum Token {
+  EOF
+  Unit
+  Bool
+  Int
+  Double
+  Array
+  Not
+  If
+  Else
+  Match
+  While
+  Fn
+  Return
+  Let
+  Mut
+  Struct
+  Enum
+  BoolLiteral(Bool)
+  IntLiteral(Int)
+  DoubleLiteral(Double)
+  UpperIdentifier(String)
+  LowerIdentifier(String)
+  Wildcard
+  CompareOperator(CompareOperator)
+  And
+  Or
+  Dot
+  Add
+  Sub
+  Mul
+  Div
+  Rem
+  Assign
+  LParen
+  RParen
+  LBracket
+  RBracket
+  LCurlyBracket
+  RCurlyBracket
+  Arrow
+  MatchArrow
+  DoubleColon
+  Colon
+  Semicolon
+  Comma
+}
+impl Show for Token
+
+pub(all) struct TopLet {
+  id : String
+  type_ : Type?
+  expr : Expr
+}
+impl Show for TopLet
+
+pub(all) enum Type {
+  Unit
+  Bool
+  Int
+  Double
+  Array(Type)
+  Tuple(Array[Type])
+  Function(Array[Type], Type)
+  UserDefined(String)
+  Generic(String, Type)
+}
+impl Show for Type
+
+// Type aliases
+
+// Traits
+

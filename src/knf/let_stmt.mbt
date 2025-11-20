@@ -49,12 +49,12 @@ pub fn Context::let_stmt_to_knf(
             Tuple(_) => panic()
           }
           let elem_ty = types[i]
-          let value_expr = KnfExpr::Ident(elem_names[i])
+          let value_expr = Ident(elem_names[i])
           stmts.push(Let(elem_name, elem_ty, value_expr))
         }
       } else {
         // Handle non-tuple expression case
-        let tmp_name = self.add_temp(ty)
+        let tmp_name = self.expr_to_knf_name(init_knf_expr, ty, stmts)
         for i in 0..<names.length() {
           let elem_name = match names[i].kind {
             Ident(s) => self.add_new_name(s, types[i])
@@ -62,10 +62,7 @@ pub fn Context::let_stmt_to_knf(
             Tuple(_) => panic()
           }
           let elem_ty = types[i]
-          let value_expr = KnfExpr::ArrayAccess(
-            tmp_name,
-            self.expr_to_knf_name(Int(i), Int, stmts),
-          )
+          let value_expr = TupleAccess(tmp_name, i)
           stmts.push(Let(elem_name, elem_ty, value_expr))
         }
       }

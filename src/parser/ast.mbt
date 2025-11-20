@@ -474,6 +474,10 @@ pub fn parse_block_expr(
   }
   let stmts = []
   let rest = loop rest {
+    [RCurlyBracket, .. r] => {
+      stmts.push(Expr(Literal(Unit)))
+      break r
+    }
     r => {
       let (stmt, is_end_expr, r) = parse_stmt_or_expr_end(r)
       stmts.push(stmt)
